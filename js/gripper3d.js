@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════
 
 const PI = Math.PI;
-const GRIPPER_URL = 'https://nwenzel28.github.io/ur-arms/meshes/gripper/robotiq_arg2f_85_';
+const GRIPPER_URL = './meshes/gripper/robotiq_arg2f_85_';
 
 // ── Scene references (set by initGripper) ──────────────────
 let _THREE = null;

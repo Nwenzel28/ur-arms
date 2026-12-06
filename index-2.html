@@ -3,38 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UR3e Program Builder V2</title>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>UR3e Web Pendant</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-  
-  <style>
-    /* Utility classes for the new 3-column PolyScope layout */
-    .col-left { width: 400px; display: flex; flex-direction: column; flex-shrink: 0; gap: 16px; }
-    .col-center { flex: 1; display: flex; flex-direction: column; min-width: 0; gap: 16px; }
-    .col-right { width: 220px; display: flex; flex-direction: column; flex-shrink: 0; gap: 16px; }
-    
-    .btn-estop {
-      background: var(--rd);
-      color: white;
-      font-weight: bold;
-      font-size: 16px;
-      border: none;
-      padding: 0 24px;
-      height: 100%;
-      border-radius: var(--r);
-      cursor: pointer;
-    }
-    .btn-estop:hover { background: #dc2626; }
-    /* Joint jog tab active state */
-    #jog-tab-cart.active-jog-tab, #jog-tab-joint.active-jog-tab {
-      background: var(--ac) !important;
-      color: #000 !important;
-    }
-  </style>
   <script>
-    // Jog mode tab switcher — runs inline so it's available before modules load
     window._jogTab = function(mode) {
       const cart  = document.getElementById('jog-panel-cart');
       const joint = document.getElementById('jog-panel-joint');
@@ -44,425 +16,447 @@
         cart.style.display  = 'flex';
         joint.style.display = 'none';
         tCart.style.background  = 'var(--ac)'; tCart.style.color  = '#000';
-        tJoint.style.background = '';           tJoint.style.color = '';
+        tJoint.style.background = '';          tJoint.style.color = '';
       } else {
         cart.style.display  = 'none';
         joint.style.display = 'flex';
         tJoint.style.background = 'var(--ac)'; tJoint.style.color = '#000';
-        tCart.style.background  = '';           tCart.style.color  = '';
+        tCart.style.background  = '';          tCart.style.color  = '';
       }
     };
   </script>
-
 </head>
 <body>
 
-<header class="hdr" style="display: flex; align-items: center; justify-content: space-between; height: 52px; min-width: 900px; padding: 0 16px;">
-  
-  <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
-    <div class="brand-title">UR3e Web Pendant</div>
+<!-- ── TOP HEADER ─────────────────────────────────────────── -->
+<header class="hdr">
+  <div class="brand-wrap">
+    <div class="brand-title">UR3e Pendant</div>
     <div class="brand-sub">Robotiq 2F-85</div>
   </div>
-  
-  <div class="tab-bar" style="display: flex; height: 100%; border: none; background: transparent; flex-shrink: 0;">
-    <div class="tab on" data-target="tab-positions" style="display: flex; align-items: center; justify-content: center; width: 110px; font-size: 13px; font-weight: bold;">
-      Positions
-    </div>
-    <div class="tab" data-target="tab-program" style="display: flex; align-items: center; justify-content: center; width: 110px; font-size: 13px; font-weight: bold;">
-      Program
-    </div>
-    <div class="tab" data-target="tab-run" style="display: flex; align-items: center; justify-content: center; width: 110px; font-size: 13px; font-weight: bold;">
-      Run
-    </div>
-    <div class="tab" data-target="tab-ai" style="display: flex; align-items: center; justify-content: center; width: 110px; font-size: 13px; font-weight: bold; color: var(--ac);">
-      ✨ AI
-    </div>
+
+  <div class="tab-bar">
+    <div class="tab on" data-target="tab-positions">Robot State</div>
+    <div class="tab" data-target="tab-program">Program</div>
+    <div class="tab" data-target="tab-run">Run</div>
   </div>
 
-  <div class="robot-bar" style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1; height: 36px;">
-    <div class="robot-dot" id="robot-dot"></div>
-    <input class="robot-ip" id="robot-ip" type="text" value="169.254.190.160" placeholder="Robot IP" style="width: 130px;">
-    <button class="btn btn-sm" id="ping-btn">Ping</button>
-    <div class="hsep" style="height: 24px; margin: 0 4px; border-left: 1px solid var(--bd);"></div>
-    <span style="font:600 10px/1 var(--mono);color:var(--tx3);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;">Relay IP</span>
-    <input class="robot-ip" id="relay-ip" type="text" placeholder="169.254.x.x" style="width: 120px;">
-    <div class="hsep" style="height: 24px; margin: 0 4px; border-left: 1px solid var(--bd);"></div>
-    <button class="btn-estop" id="global-estop">E-STOP</button>
+  <div class="robot-bar">
+    <div class="seg" title="Switch between Virtual Simulator and Real Robot">
+      <button class="seg-btn on" id="mode-sim-btn" type="button">SIM</button>
+      <button class="seg-btn" id="mode-real-btn" type="button">REAL</button>
+    </div>
+
+    <div class="hsep"></div>
+
+    <div class="real-conn-group" id="real-conn-group">
+      <div class="robot-dot" id="robot-dot"></div>
+      <input class="robot-ip" id="robot-ip" type="text" value="169.254.190.160" placeholder="Robot IP">
+      <button class="btn btn-sm" id="ping-btn" type="button">Ping</button>
+      <span style="font:600 10px var(--mono);color:var(--tx3);text-transform:uppercase;margin-left:4px;">Relay</span>
+      <input class="robot-ip" id="relay-ip" type="text" placeholder="169.254.x.x" style="width:116px;">
+    </div>
+
+    <div class="hsep"></div>
+    <button class="btn-estop" id="global-estop" type="button">E-STOP</button>
   </div>
 </header>
 
-<div class="main-content" style="display: flex; flex: 1; height: calc(100vh - 52px); overflow: hidden;">
+<div class="main-content">
 
-  <div id="tab-positions" class="tab-pane on" style="width: 100%; height: 100%; display: flex; padding: 16px; gap: 16px;">
-    
-    <div class="card col-left">
-      <div class="card-hdr"><span class="card-title">Saved Positions</span></div>
-      <div class="card-body" id="positions-list" style="padding: 8px; overflow-y: auto; flex: 1;">
-        </div>
-    </div>
+  <!-- ══ TAB 1: ROBOT STATE (LIVE / VIRTUAL SIM) ═══════════════ -->
+  <div id="tab-positions" class="tab-pane on state-layout">
 
-    <div class="card col-center" style="display: flex; flex-direction: column;">
+    <!-- Left/Main: 3D Viewer & Live Telemetry -->
+    <div class="card state-viewer-col">
       <div class="card-hdr">
-        <span class="card-title">Live Robot Viewer</span>
-        <span id="telemetry-status" style="color: var(--rd); font-size: 11px;">Disconnected</span>
-      </div>
-      <div id="robot-3d-view" style="flex: 1; background: var(--bg); border-bottom: 1px solid var(--bd); min-height: 320px; position: relative; overflow: hidden;"></div>
-      <!-- Live Telemetry Panel -->
-      <div style="padding: 12px; background: var(--sf2); border-radius: 0 0 var(--r) var(--r); font-family: var(--mono); font-size: 10px; display: flex; flex-direction: column; gap: 8px;">
-        <div style="display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--bd); padding-bottom: 8px;">
-          <span style="color: var(--ac); font-weight: bold; width: 32px;">TCP:</span>
-          <div style="display: flex; gap: 10px; flex: 1; flex-wrap: wrap;">
-            <div><span style="color: var(--tx3)">X:</span> <span id="live-x">0.0000</span></div>
-            <div><span style="color: var(--tx3)">Y:</span> <span id="live-y">0.0000</span></div>
-            <div><span style="color: var(--tx3)">Z:</span> <span id="live-z">0.0000</span></div>
-            <div><span style="color: var(--tx3)">Rx:</span> <span id="live-rx">0.0000</span></div>
-            <div><span style="color: var(--tx3)">Ry:</span> <span id="live-ry">0.0000</span></div>
-            <div><span style="color: var(--tx3)">Rz:</span> <span id="live-rz">0.0000</span></div>
-          </div>
-          <button class="btn btn-sm" id="btn-refresh-telemetry" style="font-size: 9px; padding: 2px 6px;">↻ Refresh</button>
-          <label style="display: flex; align-items: center; gap: 4px; color: var(--tx2); cursor: pointer; font-size: 10px;">
-            <input type="checkbox" id="live-monitoring-chk" style="accent-color: var(--ac);">
-            Live Monitoring
+        <span class="card-title" id="state-viewer-title">Virtual Simulator State</span>
+        <span id="telemetry-status" class="status-pill sim">Virtual Sim Active</span>
+        <button class="btn btn-sm" id="btn-sim-home" type="button" title="Reset virtual arm to HOME">⌂ Reset Home</button>
+        <div id="real-polling-controls" style="display:none;align-items:center;gap:8px;">
+          <button class="btn btn-sm" id="btn-refresh-telemetry" type="button">↻ Refresh</button>
+          <label style="display:flex;align-items:center;gap:4px;color:var(--tx2);cursor:pointer;font-size:11px;">
+            <input type="checkbox" id="live-monitoring-chk" style="accent-color:var(--ac);">
+            Live Polling
           </label>
         </div>
-        <div style="display: flex; gap: 12px; align-items: center;">
-          <span style="color: var(--ac); font-weight: bold; width: 32px;">JNT:</span>
-          <div style="display: flex; gap: 10px; flex: 1; flex-wrap: wrap;" id="jnt-display">
-            <div><span style="color: var(--tx3)">B:</span> <span id="live-j0">0.00</span>°</div>
-            <div><span style="color: var(--tx3)">S:</span> <span id="live-j1">0.00</span>°</div>
-            <div><span style="color: var(--tx3)">E:</span> <span id="live-j2">0.00</span>°</div>
-            <div><span style="color: var(--tx3)">W1:</span> <span id="live-j3">0.00</span>°</div>
-            <div><span style="color: var(--tx3)">W2:</span> <span id="live-j4">0.00</span>°</div>
-            <div><span style="color: var(--tx3)">W3:</span> <span id="live-j5">0.00</span>°</div>
+      </div>
+
+      <div class="viewer-slot" id="state-viewer-slot">
+        <div id="robot-3d-view"></div>
+      </div>
+
+      <!-- Telemetry Bar -->
+      <div class="telemetry-panel">
+        <div class="telemetry-row" style="border-bottom:1px solid var(--bd);padding-bottom:6px;">
+          <span class="telem-label">TCP</span>
+          <div class="telem-vals">
+            <span><span class="telem-k">X:</span> <span id="live-x">0.0000</span></span>
+            <span><span class="telem-k">Y:</span> <span id="live-y">0.0000</span></span>
+            <span><span class="telem-k">Z:</span> <span id="live-z">0.0000</span></span>
+            <span><span class="telem-k">Rx:</span> <span id="live-rx">0.0000</span></span>
+            <span><span class="telem-k">Ry:</span> <span id="live-ry">0.0000</span></span>
+            <span><span class="telem-k">Rz:</span> <span id="live-rz">0.0000</span></span>
           </div>
-          <div style="display: none; gap: 8px; align-items: center;" id="jnt-editor">
-            <div style="display: flex; align-items: center; gap: 3px;">
-              <label style="font-size: 9px; color: var(--tx3); font-weight: bold; width: 16px;">B</label>
-              <input type="number" id="edit-j0" step="0.01" oninput="window._setup.updateEditPreview()" style="width:45px; padding:4px; font-size:9px; background:var(--sf); border:1px solid var(--bd); border-radius:3px; color:var(--tx);">
-            </div>
-            <div style="display: flex; align-items: center; gap: 3px;">
-              <label style="font-size: 9px; color: var(--tx3); font-weight: bold; width: 16px;">S</label>
-              <input type="number" id="edit-j1" step="0.01" oninput="window._setup.updateEditPreview()" style="width:45px; padding:4px; font-size:9px; background:var(--sf); border:1px solid var(--bd); border-radius:3px; color:var(--tx);">
-            </div>
-            <div style="display: flex; align-items: center; gap: 3px;">
-              <label style="font-size: 9px; color: var(--tx3); font-weight: bold; width: 16px;">E</label>
-              <input type="number" id="edit-j2" step="0.01" oninput="window._setup.updateEditPreview()" style="width:45px; padding:4px; font-size:9px; background:var(--sf); border:1px solid var(--bd); border-radius:3px; color:var(--tx);">
-            </div>
-            <div style="display: flex; align-items: center; gap: 3px;">
-              <label style="font-size: 9px; color: var(--tx3); font-weight: bold; width: 22px;">W1</label>
-              <input type="number" id="edit-j3" step="0.01" oninput="window._setup.updateEditPreview()" style="width:45px; padding:4px; font-size:9px; background:var(--sf); border:1px solid var(--bd); border-radius:3px; color:var(--tx);">
-            </div>
-            <div style="display: flex; align-items: center; gap: 3px;">
-              <label style="font-size: 9px; color: var(--tx3); font-weight: bold; width: 22px;">W2</label>
-              <input type="number" id="edit-j4" step="0.01" oninput="window._setup.updateEditPreview()" style="width:45px; padding:4px; font-size:9px; background:var(--sf); border:1px solid var(--bd); border-radius:3px; color:var(--tx);">
-            </div>
-            <div style="display: flex; align-items: center; gap: 3px;">
-              <label style="font-size: 9px; color: var(--tx3); font-weight: bold; width: 22px;">W3</label>
-              <input type="number" id="edit-j5" step="0.01" oninput="window._setup.updateEditPreview()" style="width:45px; padding:4px; font-size:9px; background:var(--sf); border:1px solid var(--bd); border-radius:3px; color:var(--tx);">
-            </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="telem-k" style="font-weight:600;">GRIP:</span>
+            <span id="live-gripper-pos" style="color:var(--ac);">SIM (0%)</span>
+            <span id="live-gripper-obj" class="status-pill ok" style="display:none;padding:1px 5px;font-size:9px;">OBJ</span>
           </div>
-          <button class="btn btn-sm" id="btn-edit-joints" onclick="window._setup.enterEditMode()" style="font-size: 9px; padding: 2px 6px;">Edit</button>
-          <button class="btn btn-sm" id="btn-finish-edit" onclick="window._setup.finishEditMode()" style="font-size: 9px; padding: 2px 6px; display: none;">Finish</button>
-          <button class="btn btn-sm btn-ac" id="btn-apply-joints"
-            style="font-size: 9px; padding: 2px 6px; display: none;"
+        </div>
+
+        <div class="telemetry-row">
+          <span class="telem-label">JNT</span>
+          <div class="telem-vals" id="jnt-display">
+            <span><span class="telem-k">B:</span> <span id="live-j0">0.00</span>°</span>
+            <span><span class="telem-k">S:</span> <span id="live-j1">-90.00</span>°</span>
+            <span><span class="telem-k">E:</span> <span id="live-j2">0.00</span>°</span>
+            <span><span class="telem-k">W1:</span> <span id="live-j3">-90.00</span>°</span>
+            <span><span class="telem-k">W2:</span> <span id="live-j4">-90.00</span>°</span>
+            <span><span class="telem-k">W3:</span> <span id="live-j5">0.00</span>°</span>
+          </div>
+
+          <div id="jnt-editor" style="display:none;gap:6px;align-items:center;flex:1;flex-wrap:wrap;">
+            <label style="font-size:10px;color:var(--tx3);">B <input type="number" id="edit-j0" step="0.5" oninput="window._setup.updateEditPreview()" style="width:58px;padding:3px 4px;font-size:11px;background:var(--bg);border:1px solid var(--bd2);border-radius:4px;color:var(--tx);"></label>
+            <label style="font-size:10px;color:var(--tx3);">S <input type="number" id="edit-j1" step="0.5" oninput="window._setup.updateEditPreview()" style="width:58px;padding:3px 4px;font-size:11px;background:var(--bg);border:1px solid var(--bd2);border-radius:4px;color:var(--tx);"></label>
+            <label style="font-size:10px;color:var(--tx3);">E <input type="number" id="edit-j2" step="0.5" oninput="window._setup.updateEditPreview()" style="width:58px;padding:3px 4px;font-size:11px;background:var(--bg);border:1px solid var(--bd2);border-radius:4px;color:var(--tx);"></label>
+            <label style="font-size:10px;color:var(--tx3);">W1 <input type="number" id="edit-j3" step="0.5" oninput="window._setup.updateEditPreview()" style="width:58px;padding:3px 4px;font-size:11px;background:var(--bg);border:1px solid var(--bd2);border-radius:4px;color:var(--tx);"></label>
+            <label style="font-size:10px;color:var(--tx3);">W2 <input type="number" id="edit-j4" step="0.5" oninput="window._setup.updateEditPreview()" style="width:58px;padding:3px 4px;font-size:11px;background:var(--bg);border:1px solid var(--bd2);border-radius:4px;color:var(--tx);"></label>
+            <label style="font-size:10px;color:var(--tx3);">W3 <input type="number" id="edit-j5" step="0.5" oninput="window._setup.updateEditPreview()" style="width:58px;padding:3px 4px;font-size:11px;background:var(--bg);border:1px solid var(--bd2);border-radius:4px;color:var(--tx);"></label>
+          </div>
+
+          <button class="btn btn-sm" id="btn-edit-joints" onclick="window._setup.enterEditMode()" type="button">Edit Joints</button>
+          <button class="btn btn-sm" id="btn-cancel-edit" onclick="window._setup.cancelEditMode()" type="button" style="display:none;">Cancel</button>
+          <button class="btn btn-sm btn-ac" id="btn-apply-joints" type="button" style="display:none;"
             onmousedown="window._setup.startApplyJoints()"
             onmouseup="window._setup.stopApplyJoints()"
-            onmouseleave="window._setup.stopApplyJoints()">Apply</button>
-          <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 10px;">
-            <span style="color: var(--tx3); font-weight: bold;">Gripper:</span>
-            <span id="live-gripper-pos" style="color: var(--ac);">---</span>
-            <span id="live-gripper-obj" style="display: none; background: var(--gn); color: black; font-weight: bold; padding: 1px 4px; border-radius: 3px; font-size: 8px;">OBJ</span>
-          </div>
+            onmouseleave="window._setup.stopApplyJoints()">Move / Apply</button>
         </div>
       </div>
     </div>
 
-    <div class="card col-right">
-      <div class="card-hdr"><span class="card-title">Robot Controls</span></div>
-      <div class="card-body" style="padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;">
-        <button class="btn" id="btn-freedrive" style="padding: 12px;">Freedrive: OFF</button>
-        
-        <!-- Freedrive axis mask -->
-        <div id="fd-axes-panel" style="display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--sf); border: 1px solid var(--bd); border-radius: var(--r);">
-          <div style="font-size: 9px; color: var(--tx3); text-align: center; text-transform: uppercase; font-weight: bold;">Axis Mask</div>
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-            <button class="btn btn-sm btn-ghost axis-btn on" id="fd-ax-0" data-axis="0" style="padding: 4px; font-size: 10px;">X</button>
-            <button class="btn btn-sm btn-ghost axis-btn on" id="fd-ax-1" data-axis="1" style="padding: 4px; font-size: 10px;">Y</button>
-            <button class="btn btn-sm btn-ghost axis-btn on" id="fd-ax-2" data-axis="2" style="padding: 4px; font-size: 10px;">Z</button>
-            <button class="btn btn-sm btn-ghost axis-btn on" id="fd-ax-3" data-axis="3" style="padding: 4px; font-size: 10px;">Rx</button>
-            <button class="btn btn-sm btn-ghost axis-btn on" id="fd-ax-4" data-axis="4" style="padding: 4px; font-size: 10px;">Ry</button>
-            <button class="btn btn-sm btn-ghost axis-btn on" id="fd-ax-5" data-axis="5" style="padding: 4px; font-size: 10px;">Rz</button>
-          </div>
-        </div>
+    <!-- Right: Pose Capture & Robot/Sim Controls -->
+    <div class="state-controls-col">
 
-        <button class="btn" id="btn-get-current" style="padding: 12px;">Get Current Pose</button>
-        <button class="btn" id="btn-record-waypoint" style="padding: 12px;">Record Sequence</button>
-        
-        <!-- Jogging Controls -->
-        <div style="height: 1px; background: var(--bd); margin: 4px 0;"></div>
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <!-- Jog Mode Toggle -->
-          <div style="display: flex; gap: 0; border: 1px solid var(--bd); border-radius: var(--r); overflow: hidden; flex-shrink: 0;">
-            <button id="jog-tab-cart" class="btn btn-sm" onclick="window._jogTab('cart')" 
-              style="flex:1; border-radius:0; border:none; background:var(--ac); color:#000; font-size:9px; font-weight:bold; padding:4px;">Cartesian</button>
-            <button id="jog-tab-joint" class="btn btn-sm btn-ghost" onclick="window._jogTab('joint')" 
-              style="flex:1; border-radius:0; border:none; font-size:9px; font-weight:bold; padding:4px;">Joint</button>
-          </div>
-
-          <!-- Cartesian Jog Panel -->
-          <div id="jog-panel-cart" style="display: flex; flex-direction: column; gap: 4px;">
-            <div style="font-size: 9px; color: var(--tx3); text-transform: uppercase; font-weight: bold; text-align: center;">Position (m)</div>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-              <button class="btn btn-sm jog-btn" data-axis="0" data-dir="1">X+</button>
-              <button class="btn btn-sm jog-btn" data-axis="1" data-dir="1">Y+</button>
-              <button class="btn btn-sm jog-btn" data-axis="2" data-dir="1">Z+</button>
-              <button class="btn btn-sm jog-btn" data-axis="0" data-dir="-1">X−</button>
-              <button class="btn btn-sm jog-btn" data-axis="1" data-dir="-1">Y−</button>
-              <button class="btn btn-sm jog-btn" data-axis="2" data-dir="-1">Z−</button>
-            </div>
-            <div style="font-size: 9px; color: var(--tx3); text-transform: uppercase; font-weight: bold; text-align: center; margin-top: 2px;">Orientation (rad)</div>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-              <button class="btn btn-sm jog-btn" data-axis="3" data-dir="1">Rx+</button>
-              <button class="btn btn-sm jog-btn" data-axis="4" data-dir="1">Ry+</button>
-              <button class="btn btn-sm jog-btn" data-axis="5" data-dir="1">Rz+</button>
-              <button class="btn btn-sm jog-btn" data-axis="3" data-dir="-1">Rx−</button>
-              <button class="btn btn-sm jog-btn" data-axis="4" data-dir="-1">Ry−</button>
-              <button class="btn btn-sm jog-btn" data-axis="5" data-dir="-1">Rz−</button>
-            </div>
-          </div>
-
-          <!-- Joint Jog Panel -->
-          <div id="jog-panel-joint" style="display: none; flex-direction: column; gap: 4px;">
-            <div style="font-size: 9px; color: var(--tx3); text-transform: uppercase; font-weight: bold; text-align: center;">Joints (rad/s)</div>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;">
-              <button class="btn btn-sm joint-jog-btn" data-joint="0" data-dir="1" style="font-size:10px;">J0 +</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="0" data-dir="-1" style="font-size:10px;">J0 −</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="1" data-dir="1" style="font-size:10px;">J1 +</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="1" data-dir="-1" style="font-size:10px;">J1 −</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="2" data-dir="1" style="font-size:10px;">J2 +</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="2" data-dir="-1" style="font-size:10px;">J2 −</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="3" data-dir="1" style="font-size:10px;">J3 +</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="3" data-dir="-1" style="font-size:10px;">J3 −</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="4" data-dir="1" style="font-size:10px;">J4 +</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="4" data-dir="-1" style="font-size:10px;">J4 −</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="5" data-dir="1" style="font-size:10px;">J5 +</button>
-              <button class="btn btn-sm joint-jog-btn" data-joint="5" data-dir="-1" style="font-size:10px;">J5 −</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Gripper Controls -->
-        <div style="height: 1px; background: var(--bd); margin: 4px 0;"></div>
-        <button class="btn btn-ac" id="btn-gripper-activate" style="padding: 12px;">Activate Gripper</button>
-        <div id="gripper-actions-box" style="display: none; flex-direction: column; gap: 8px;">
-          <button class="btn" id="btn-open-gripper" style="padding: 12px; width: 100%;">Open Gripper</button>
-          <button class="btn" id="btn-close-gripper" style="padding: 12px; width: 100%;">Close Gripper</button>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-
-  <div id="tab-program" class="tab-pane" style="width: 100%; height: 100%; display: flex; padding: 16px; gap: 16px;">
-    
-    <div class="card col-left">
-      <div class="card-hdr"><span class="card-title">Configure Element</span></div>
-      <div class="card-body" id="node-config-panel" style="padding: 12px; overflow-y: auto; flex: 1;">
-        <div style="color: var(--tx3); text-align: center; margin-top: 20px;">
-          Select a program element in the center sequence to edit its properties here.
-        </div>
-        </div>
-    </div>
-
-    <div class="card program-card col-center">
-      <div class="card-hdr"><span class="card-title">Program Sequence</span></div>
-      <div class="card-body steps-body" id="program-sequence" style="padding: 12px; overflow-y: auto; flex: 1;">
-        <div style="color: var(--tx3); text-align: center; margin-top: 40px;">
-          Drag and drop program elements here...
-        </div>
-      </div>
-    </div>
-
-    <div class="card col-right">
-      <div class="card-hdr"><span class="card-title">Add Elements</span></div>
-      <div class="card-body" id="block-palette" style="padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;">
-        <div style="color: var(--tx3); font-size: 11px; text-transform: uppercase;">Motion</div>
-        <button class="btn">+ Move J</button>
-        <button class="btn">+ Move L</button>
-        
-        <div style="color: var(--tx3); font-size: 11px; text-transform: uppercase; margin-top: 8px;">Hardware</div>
-        <button class="btn">+ Gripper Action</button>
-        
-        <div style="color: var(--tx3); font-size: 11px; text-transform: uppercase; margin-top: 8px;">Logic</div>
-        <button class="btn">+ Sleep</button>
-        <button class="btn">+ Folder</button>
-      </div>
-    </div>
-
-  </div>
-
-
-  <div id="tab-run" class="tab-pane" style="width: 100%; height: 100%; display: flex; padding: 16px; gap: 16px;">
-    
-    <div class="col-center" style="max-width: 800px; margin: 0 auto; width: 100%;">
-      
+      <!-- Capture Pose Card -->
       <div class="card">
-        <div class="card-hdr"><span class="card-title">Execution Controls</span></div>
-        <div class="card-body" style="padding: 24px; text-align: center; background: var(--sf2);">
-          <div style="display: flex; justify-content: center; gap: 16px;">
-            <button class="btn btn-send" id="dash-play" style="font-size: 20px; padding: 16px 32px;">▶︎ PLAY</button>
-            <button class="btn" id="dash-pause" style="font-size: 20px; padding: 16px 32px;">⏸ PAUSE</button>
-            <button class="btn" id="dash-stop" style="font-size: 20px; padding: 16px 32px; border-color: var(--rdlo); color: var(--rd);">■ STOP</button>
-            <button id="dash-sim-btn" class="btn">SIM: OFF</button>
+        <div class="card-hdr"><span class="card-title">Capture Current Pose</span></div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <input type="text" id="capture-pose-name" class="capture-input" placeholder="Pose name (e.g. PICK)">
+          <button class="btn btn-ac" id="btn-insert-pose" type="button" style="width:100%;">+ Insert Pose into Program</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+            <button class="btn btn-sm" id="btn-copy-pose-both" type="button" title="Copy both _J and _C definitions">Copy Both</button>
+            <button class="btn btn-sm" id="btn-copy-pose-j" type="button" title="Copy joint array [...]">Copy J</button>
+            <button class="btn btn-sm" id="btn-copy-pose-c" type="button" title="Copy Cartesian p[...]">Copy C</button>
+          </div>
+          <div id="capture-feedback" style="font:11px var(--mono);color:var(--gn);min-height:16px;opacity:0;transition:opacity .2s;"></div>
+        </div>
+      </div>
+
+      <!-- Jogging & Freedrive Card -->
+      <div class="card">
+        <div class="card-hdr"><span class="card-title">Jog &amp; Freedrive</span></div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+          <button class="btn" id="btn-freedrive" type="button" style="width:100%;padding:9px;">Freedrive: OFF</button>
+
+          <div id="fd-axes-panel" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;">
+            <button class="axis-btn on" id="fd-ax-0" type="button">X</button>
+            <button class="axis-btn on" id="fd-ax-1" type="button">Y</button>
+            <button class="axis-btn on" id="fd-ax-2" type="button">Z</button>
+            <button class="axis-btn on" id="fd-ax-3" type="button">Rx</button>
+            <button class="axis-btn on" id="fd-ax-4" type="button">Ry</button>
+            <button class="axis-btn on" id="fd-ax-5" type="button">Rz</button>
+          </div>
+
+          <div style="height:1px;background:var(--bd);"></div>
+
+          <div style="display:flex;border:1px solid var(--bd2);border-radius:var(--r);overflow:hidden;">
+            <button id="jog-tab-cart" class="btn btn-sm" type="button" onclick="window._jogTab('cart')"
+              style="flex:1;border-radius:0;border:none;background:var(--ac);color:#000;font-weight:700;">Cartesian</button>
+            <button id="jog-tab-joint" class="btn btn-sm btn-ghost" type="button" onclick="window._jogTab('joint')"
+              style="flex:1;border-radius:0;border:none;font-weight:700;">Joint</button>
+          </div>
+
+          <!-- Cartesian Jog -->
+          <div id="jog-panel-cart" style="display:flex;flex-direction:column;gap:6px;">
+            <div style="font:600 9px var(--mono);color:var(--tx3);text-transform:uppercase;text-align:center;">Position (Hold to Jog)</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              <button class="btn btn-sm jog-btn" type="button" data-axis="0" data-dir="1">X+</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="1" data-dir="1">Y+</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="2" data-dir="1">Z+</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="0" data-dir="-1">X−</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="1" data-dir="-1">Y−</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="2" data-dir="-1">Z−</button>
+            </div>
+            <div style="font:600 9px var(--mono);color:var(--tx3);text-transform:uppercase;text-align:center;margin-top:2px;">Orientation</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              <button class="btn btn-sm jog-btn" type="button" data-axis="3" data-dir="1">Rx+</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="4" data-dir="1">Ry+</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="5" data-dir="1">Rz+</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="3" data-dir="-1">Rx−</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="4" data-dir="-1">Ry−</button>
+              <button class="btn btn-sm jog-btn" type="button" data-axis="5" data-dir="-1">Rz−</button>
+            </div>
+          </div>
+
+          <!-- Joint Jog -->
+          <div id="jog-panel-joint" style="display:none;flex-direction:column;gap:5px;">
+            <div style="font:600 9px var(--mono);color:var(--tx3);text-transform:uppercase;text-align:center;">Joints (Hold to Jog)</div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="0" data-dir="1">J0 Base +</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="0" data-dir="-1">J0 Base −</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="1" data-dir="1">J1 Shoulder +</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="1" data-dir="-1">J1 Shoulder −</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="2" data-dir="1">J2 Elbow +</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="2" data-dir="-1">J2 Elbow −</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="3" data-dir="1">J3 W1 +</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="3" data-dir="-1">J3 W1 −</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="4" data-dir="1">J4 W2 +</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="4" data-dir="-1">J4 W2 −</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="5" data-dir="1">J5 W3 +</button>
+              <button class="btn btn-sm joint-jog-btn" type="button" data-joint="5" data-dir="-1">J5 W3 −</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div style="display: flex; gap: 16px; flex: 1; min-height: 250px;">
-        <div class="card" style="flex: 1; display: flex; flex-direction: column;">
-          <div class="card-hdr"><span class="card-title">Live Variables</span></div>
-          <div class="card-body" id="live-variables" style="padding: 12px; overflow-y: auto; flex: 1; font-family: var(--mono); font-size: 12px;">
-            </div>
-        </div>
-        
-        <div class="card" style="flex: 2; display: flex; flex-direction: column;">
-          <div class="card-hdr"><span class="card-title">System Log</span></div>
-          <div class="card-body" id="live-logs" style="padding: 12px; overflow-y: auto; flex: 1; font-family: var(--mono); font-size: 11px; background: #000; color: #aaa;">
-            System initialized. Waiting for robot output...
+      <!-- Gripper Card -->
+      <div class="card">
+        <div class="card-hdr"><span class="card-title">Robotiq 2F-85 Gripper</span></div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-ac" id="btn-gripper-activate" type="button" style="width:100%;padding:9px;">Activate Gripper</button>
+          <div id="gripper-actions-box" style="display:none;gap:8px;">
+            <button class="btn" id="btn-open-gripper" type="button" style="flex:1;padding:9px;">Open</button>
+            <button class="btn" id="btn-close-gripper" type="button" style="flex:1;padding:9px;">Close</button>
           </div>
         </div>
       </div>
 
     </div>
-
-    <div class="card col-right">
-      <div class="card-hdr"><span class="card-title">Project Settings</span></div>
-      <div class="card-body" style="padding: 16px; display: flex; flex-direction: column; gap: 16px; flex: 1; overflow: hidden;">
-        
-        <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;">
-          <button class="btn btn-ac" id="btn-save-project" style="padding: 8px; font-size: 12px;">Save Project</button>
-          <label class="btn" style="cursor:pointer; text-align: center; padding: 8px; font-size: 12px;">
-            Load Project
-            <input type="file" accept=".json" id="file-import-project" style="display:none;">
-          </label>
-        </div>
-
-        <div style="height: 1px; background: var(--bd); flex-shrink: 0;"></div>
-
-        <div style="flex-shrink: 0;">
-          <label style="display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: 500; font-size: 12px;">
-            <span>Speed Override:</span>
-            <span id="speed-label" style="color: var(--ac);">100%</span>
-          </label>
-          <input type="range" id="dash-speed-slider" min="0" max="100" value="100" style="width: 100%;">
-        </div>
-
-        <div style="height: 1px; background: var(--bd); flex-shrink: 0;"></div>
-
-        <!-- Robot Defaults Scroll Container -->
-        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding-right: 4px;">
-          <div style="font-size: 10px; color: var(--tx3); text-transform: uppercase; font-weight: bold;">Robot Defaults</div>
-          
-          <!-- Motion Section -->
-          <div style="background: var(--sf); padding: 8px; border: 1px solid var(--bd); border-radius: var(--r); display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 9px; font-weight: bold; color: var(--ac); text-transform: uppercase;">Motion Parameters</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">JNT Speed (rad/s)</label>
-                <input class="step-inp" type="number" step="0.01" id="settings-js" value="1.05" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">JNT Accel (rad/s²)</label>
-                <input class="step-inp" type="number" step="0.01" id="settings-ja" value="1.4" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">LIN Speed (m/s)</label>
-                <input class="step-inp" type="number" step="0.01" id="settings-ls" value="0.25" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">LIN Accel (m/s²)</label>
-                <input class="step-inp" type="number" step="0.01" id="settings-la" value="1.2" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-              <div style="grid-column: 1 / -1;">
-                <label style="font-size: 8px; color: var(--tx3);">Blend Radius (m)</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-br" value="0.0" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-            </div>
-          </div>
-
-          <!-- TCP Section -->
-          <div style="background: var(--sf); padding: 8px; border: 1px solid var(--bd); border-radius: var(--r); display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 9px; font-weight: bold; color: var(--ac); text-transform: uppercase;">TCP Pose (m / rad)</div>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">X</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-tcp-x" value="0.0" style="width: 100%; font-size: 10px; padding: 2px; text-align: center;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">Y</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-tcp-y" value="0.0" style="width: 100%; font-size: 10px; padding: 2px; text-align: center;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">Z</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-tcp-z" value="0.165" style="width: 100%; font-size: 10px; padding: 2px; text-align: center;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">Rx</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-tcp-rx" value="0.0" style="width: 100%; font-size: 10px; padding: 2px; text-align: center;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">Ry</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-tcp-ry" value="0.0" style="width: 100%; font-size: 10px; padding: 2px; text-align: center;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">Rz</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-tcp-rz" value="0.0" style="width: 100%; font-size: 10px; padding: 2px; text-align: center;">
-              </div>
-            </div>
-          </div>
-
-          <!-- Payload Section -->
-          <div style="background: var(--sf); padding: 8px; border: 1px solid var(--bd); border-radius: var(--r); display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 9px; font-weight: bold; color: var(--ac); text-transform: uppercase;">Payload Settings</div>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;">
-              <div style="grid-column: 1 / -1;">
-                <label style="font-size: 8px; color: var(--tx3);">Weight (kg)</label>
-                <input class="step-inp" type="number" step="0.01" id="settings-pl-w" value="0.9" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">CoG X (m)</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-pl-x" value="0.0" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-              <div>
-                <label style="font-size: 8px; color: var(--tx3);">CoG Y (m)</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-pl-y" value="0.0" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-              <div style="grid-column: 1 / -1;">
-                <label style="font-size: 8px; color: var(--tx3);">CoG Z (m)</label>
-                <input class="step-inp" type="number" step="0.001" id="settings-pl-z" value="0.06" style="width: 100%; font-size: 10px; padding: 2px;">
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
   </div>
 
+  <!-- ══ TAB 2: PROGRAM (TEXT CODE EDITOR) ════════════════════ -->
+  <div id="tab-program" class="tab-pane prog-layout">
 
-  <div id="tab-ai" class="tab-pane" style="width: 100%; height: 100%; display: none; overflow: hidden;">
-    <!-- Populated by js/ai-assistant.js initAiAssistant() -->
+    <!-- Left/Main: Code Editor -->
+    <div class="card editor-col">
+      <div class="editor-toolbar">
+        <div class="editor-file-pill">
+          <span id="editor-filename">program.urscript</span>
+          <span id="editor-dirty-badge" style="font-size:10px;color:var(--tx3);">Local draft</span>
+        </div>
+
+        <button class="btn btn-sm" id="btn-file-new" type="button">New</button>
+        <button class="btn btn-sm" id="btn-file-open" type="button">Open File…</button>
+        <input type="file" id="file-open-fallback" accept=".urscript,.script,.txt" style="display:none;">
+        <button class="btn btn-sm btn-ac" id="btn-file-save" type="button" title="Save (Cmd/Ctrl+S)">Save</button>
+        <button class="btn btn-sm" id="btn-file-save-as" type="button">Save As…</button>
+        <button class="btn btn-sm" id="btn-file-reload" type="button" disabled>↻ Reload</button>
+
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--tx2);cursor:pointer;margin-left:4px;" title="Automatically reload when your AI agent modifies the file on disk">
+          <input type="checkbox" id="chk-auto-reload" style="accent-color:var(--ac);">
+          Auto-Reload
+        </label>
+
+        <div style="flex:1;"></div>
+
+        <button class="btn btn-sm" id="btn-compiled-preview" type="button">Compiled URScript</button>
+        <button class="btn btn-sm btn-send" id="btn-send-program" type="button" style="display:none;">Send to Robot ▶</button>
+      </div>
+
+      <div class="editor-body">
+        <div class="code-gutter" id="code-gutter">1</div>
+        <div class="code-stack">
+          <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
+          <textarea class="code-textarea" id="code-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+
+      <div class="editor-statusbar">
+        <div id="editor-diagnostics">✓ Syntax OK</div>
+        <div style="display:flex;gap:14px;color:var(--tx3);">
+          <span id="editor-cursor-pos">Ln 1, Col 1</span>
+          <span>Cmd+S Save · Cmd+/ Comment · Tab Indent</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: AI Workflow, Detected Poses & Snippets -->
+    <div class="editor-sidebar">
+
+      <div class="card">
+        <div class="card-hdr"><span class="card-title">Use With Any AI Agent</span></div>
+        <div style="padding:11px;display:flex;flex-direction:column;gap:8px;font-size:11px;color:var(--tx2);line-height:1.5;">
+          <div>Save your <code>.urscript</code> file locally so external AI tools can edit it, or copy your current context + language spec to paste into any AI chat.</div>
+          <button class="btn btn-sm btn-ac" id="btn-copy-ai-prompt" type="button" style="width:100%;">Copy AI Prompt &amp; Context</button>
+        </div>
+      </div>
+
+      <div class="card" style="max-height:220px;">
+        <div class="card-hdr"><span class="card-title">Poses in File</span></div>
+        <div id="detected-poses-list" style="padding:10px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="card" style="flex:1;min-height:180px;">
+        <div class="card-hdr"><span class="card-title">Insert Snippets</span></div>
+        <div id="snippet-palette" class="snippet-grid" style="padding:10px;overflow-y:auto;">
+          <div class="snippet-cat" style="margin-top:0;">Motion</div>
+          <button class="btn snippet-btn" type="button" data-snippet="movej(HOME_J, a=JOINT_ACCEL, v=JOINT_SPEED)">movej(POSE_J)</button>
+          <button class="btn snippet-btn" type="button" data-snippet="movel(HOME_C, a=LINEAR_ACCEL, v=LINEAR_SPEED)">movel(POSE_C)</button>
+          <button class="btn snippet-btn" type="button" data-snippet="movec(VIA_C, TO_C, a=LINEAR_ACCEL, v=LINEAR_SPEED)">movec(VIA_C, TO_C)</button>
+          <button class="btn snippet-btn" type="button" data-snippet="guarded_move(0.02, 5.0)">guarded_move(spd, retract)</button>
+
+          <div class="snippet-cat">Gripper</div>
+          <button class="btn snippet-btn" type="button" data-snippet="activate_gripper()">activate_gripper()</button>
+          <button class="btn snippet-btn" type="button" data-snippet="open_gripper()">open_gripper()</button>
+          <button class="btn snippet-btn" type="button" data-snippet="close_gripper()">close_gripper()</button>
+          <button class="btn snippet-btn" type="button" data-snippet="part_size = read_gripper()">part_size = read_gripper()</button>
+
+          <div class="snippet-cat">Flow &amp; Utils</div>
+          <button class="btn snippet-btn" type="button" data-snippet="if (True):\n    \nend">if ...: / end</button>
+          <button class="btn snippet-btn" type="button" data-snippet="while (True):\n    \nend">while ...: / end</button>
+          <button class="btn snippet-btn" type="button" data-snippet="sleep(1.0)">sleep(1.0)</button>
+          <button class="btn snippet-btn" type="button" data-snippet='textmsg("Step complete")'>textmsg("...")</button>
+          <button class="btn snippet-btn" type="button" data-snippet='popup("Check part")'>popup("...")</button>
+          <button class="btn snippet-btn" type="button" data-snippet="set_digital_out(0, True)">set_digital_out(0, True)</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ TAB 3: RUN (CLARIFIED EXECUTION SCREEN) ═══════════════ -->
+  <div id="tab-run" class="tab-pane run-layout">
+
+    <!-- Top Execution Control Bar -->
+    <div class="run-topbar">
+      <div class="run-info-group">
+        <span id="run-mode-badge" class="status-pill sim">SIMULATION</span>
+        <span id="run-state-badge" class="status-pill">IDLE</span>
+        <span style="font:600 12px var(--mono);color:var(--tx2);" id="run-program-filename">program.urscript</span>
+      </div>
+
+      <div class="run-transport">
+        <button class="btn btn-send run-btn-lg" id="dash-play" type="button">▶ Run</button>
+        <button class="btn run-btn-lg" id="dash-pause" type="button">⏸ Pause</button>
+        <button class="btn btn-danger run-btn-lg" id="dash-stop" type="button">■ Stop</button>
+      </div>
+
+      <div class="run-speed-group">
+        <span style="font:600 11px var(--mono);color:var(--tx2);">Speed</span>
+        <input type="range" id="dash-speed-slider" min="10" max="100" value="100" style="width:120px;">
+        <span id="speed-label" style="font:700 12px var(--mono);color:var(--ac);min-width:38px;">100%</span>
+        <div class="hsep"></div>
+        <button class="btn btn-sm" id="btn-toggle-defaults" type="button">⚙ Robot Defaults</button>
+      </div>
+    </div>
+
+    <!-- Main 3-Column Execution Grid -->
+    <div class="run-grid">
+
+      <!-- Left: Program Execution Trace -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">Program Execution</span>
+          <button class="btn btn-sm btn-ghost" id="btn-run-edit-prog" type="button">Edit Code</button>
+        </div>
+        <div class="run-code-view" id="run-code-view"></div>
+      </div>
+
+      <!-- Center: Live 3D View + Compact Telemetry -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">3D Arm Monitor</span>
+        </div>
+        <div class="viewer-slot" id="run-viewer-slot"></div>
+        <div class="run-telem-strip">
+          <div id="run-telem-tcp">X:0.000  Y:0.000  Z:0.000</div>
+          <div id="run-telem-jnt" style="color:var(--tx3);">J: 0.0°  -90.0°  0.0°  -90.0°  -90.0°  0.0°</div>
+        </div>
+      </div>
+
+      <!-- Right: Variables & Console -->
+      <div class="run-right-col">
+        <div class="card" style="flex:1;">
+          <div class="card-hdr"><span class="card-title">Program Variables</span></div>
+          <div id="live-variables" style="padding:10px 12px;overflow-y:auto;flex:1;"></div>
+        </div>
+
+        <div class="card" style="flex:1.4;">
+          <div class="card-hdr">
+            <span class="card-title">Console Log</span>
+            <button class="btn btn-sm btn-ghost" id="btn-clear-logs" type="button">Clear</button>
+          </div>
+          <div id="live-logs">System initialized. Ready.</div>
+        </div>
+      </div>
+
+    </div>
   </div>
 
 </div>
 
-<div id="ui-modal" style="display:none; position:fixed; top:30%; left:calc(50% - 225px); z-index:9999; box-shadow: 0 10px 30px rgba(0,0,0,0.6);">
-  <div class="card" style="padding:24px; width:450px; text-align:center; border:2px solid var(--ac); background:var(--sf2);">
-    <div style="color:var(--ac); font-size:24px; font-weight:600; margin-bottom:16px;">ROBOT MESSAGE</div>
-    <div id="ui-modal-msg" style="font-size:16px; margin-bottom:24px;"></div>
-    <button class="btn btn-ac" id="btn-resolve-popup" style="width:100%; padding:12px; font-size:16px;">Continue</button>
+<!-- ── COMPILED URSCRIPT MODAL ────────────────────────────── -->
+<div id="compiled-preview-modal" class="modal-backdrop">
+  <div class="modal-card" style="max-width:780px;">
+    <div class="card-hdr">
+      <span class="card-title">Compiled URScript (Sent to Port 30002)</span>
+      <button class="btn btn-sm" id="btn-close-compiled" type="button">Close</button>
+    </div>
+    <pre id="compiled-preview-code" style="padding:16px;overflow:auto;font:12px/1.6 var(--mono);background:#08080b;color:#d4d4e0;flex:1;"></pre>
+  </div>
+</div>
+
+<!-- ── ROBOT DEFAULTS MODAL ───────────────────────────────── -->
+<div id="defaults-modal" class="modal-backdrop">
+  <div class="modal-card" style="max-width:540px;">
+    <div class="card-hdr">
+      <span class="card-title">Robot Defaults (Fallback Parameters)</span>
+      <button class="btn btn-sm" id="btn-close-defaults" type="button">Done</button>
+    </div>
+    <div style="padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <div style="font:600 11px var(--mono);color:var(--ac);text-transform:uppercase;margin-bottom:8px;">Motion Defaults</div>
+        <div class="settings-grid">
+          <div class="field-group"><label>Joint Speed (rad/s)</label><input type="number" step="0.01" id="settings-js" value="1.05"></div>
+          <div class="field-group"><label>Joint Accel (rad/s²)</label><input type="number" step="0.01" id="settings-ja" value="1.4"></div>
+          <div class="field-group"><label>Linear Speed (m/s)</label><input type="number" step="0.01" id="settings-ls" value="0.25"></div>
+          <div class="field-group"><label>Linear Accel (m/s²)</label><input type="number" step="0.01" id="settings-la" value="1.2"></div>
+          <div class="field-group" style="grid-column:1/-1;"><label>Blend Radius (m)</label><input type="number" step="0.001" id="settings-br" value="0.0"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font:600 11px var(--mono);color:var(--ac);text-transform:uppercase;margin-bottom:8px;">TCP Offset (m / rad)</div>
+        <div class="settings-grid-3">
+          <div class="field-group"><label>X</label><input type="number" step="0.001" id="settings-tcp-x" value="0.0"></div>
+          <div class="field-group"><label>Y</label><input type="number" step="0.001" id="settings-tcp-y" value="0.0"></div>
+          <div class="field-group"><label>Z</label><input type="number" step="0.001" id="settings-tcp-z" value="0.165"></div>
+          <div class="field-group"><label>Rx</label><input type="number" step="0.001" id="settings-tcp-rx" value="0.0"></div>
+          <div class="field-group"><label>Ry</label><input type="number" step="0.001" id="settings-tcp-ry" value="0.0"></div>
+          <div class="field-group"><label>Rz</label><input type="number" step="0.001" id="settings-tcp-rz" value="0.0"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font:600 11px var(--mono);color:var(--ac);text-transform:uppercase;margin-bottom:8px;">Payload</div>
+        <div class="settings-grid">
+          <div class="field-group" style="grid-column:1/-1;"><label>Weight (kg)</label><input type="number" step="0.01" id="settings-pl-w" value="0.9"></div>
+          <div class="field-group"><label>CoG X (m)</label><input type="number" step="0.001" id="settings-pl-x" value="0.0"></div>
+          <div class="field-group"><label>CoG Y (m)</label><input type="number" step="0.001" id="settings-pl-y" value="0.0"></div>
+          <div class="field-group" style="grid-column:1/-1;"><label>CoG Z (m)</label><input type="number" step="0.001" id="settings-pl-z" value="0.06"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ROBOT POPUP MODAL ──────────────────────────────────── -->
+<div id="ui-modal" class="modal-backdrop">
+  <div class="card" style="padding:24px;width:440px;text-align:center;border:2px solid var(--ac);background:var(--sf2);">
+    <div style="color:var(--ac);font-size:20px;font-weight:700;margin-bottom:14px;">ROBOT MESSAGE</div>
+    <div id="ui-modal-msg" style="font-size:15px;margin-bottom:22px;color:var(--tx);"></div>
+    <button class="btn btn-ac" id="btn-resolve-popup" type="button" style="width:100%;padding:11px;font-size:15px;">Continue</button>
   </div>
 </div>
 

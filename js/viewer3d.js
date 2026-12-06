@@ -69,7 +69,7 @@ const MESH_ORIGINS = [
 ];
 
 const MESH_NAMES = ['base','shoulder','upperarm','forearm','wrist1','wrist2','wrist3'];
-const MESH_BASE_URL = 'https://nwenzel28.github.io/ur-arms/meshes/ur3e/';
+const MESH_BASE_URL = './meshes/ur3e/';
 
 // Build a 4×4 matrix from xyz + rpy (intrinsic XYZ Euler)
 function originMatrix(xyz, rpy, THREE) {
