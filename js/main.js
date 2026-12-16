@@ -15,7 +15,7 @@ import {
   exposeSetup, initStateTab, toggleFreedrive, openGripper, closeGripper,
   activateGripper, toggleFdAxis
 } from './tab-setup.js';
-import { initProgramTab, exposeProgram } from './tab-program.js';
+import { initProgramTab, exposeProgram, updatePathPreview } from './tab-program.js';
 import { initRunTab, logLine } from './tab-run.js';
 
 // ── TAB SWITCHING & 3D VIEWER REPARENTING ──
@@ -97,6 +97,11 @@ export function applySimulationModeUI(sim) {
   const sendBtn = document.getElementById('btn-send-program');
   if (sendBtn) {
     sendBtn.style.display = sim ? 'none' : 'inline-flex';
+  }
+
+  const stepBtn = document.getElementById('dash-step');
+  if (stepBtn) {
+    stepBtn.style.display = sim ? 'inline-flex' : 'none';
   }
 
   // Gripper controls in Sim are always usable directly once activated (or activate immediately)
@@ -231,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
   applySimulationModeUI(true);
 
   // 3D viewer
-  initViewer('robot-3d-view');
+  initViewer('robot-3d-view').then(() => updatePathPreview());
 
   // Background services
   startFreedriveDetection();

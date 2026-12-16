@@ -4,15 +4,33 @@
 import {
   programText, setProgramText,
   programFileName, programFileHandle, programDirty, programLastDiskMtime,
-  setProgramFileMeta, DEFAULT_PROGRAM_TEXT,
+  setProgramFileMeta, DEFAULT_PROGRAM_TEXT, HOME_JOINTS,
   globalSettings, getRelayIp, getCurrentJoints, getCurrentTcp
 } from './state.js';
 import {
-  parseProgram, compileToURScript, highlightURScript
+  parseProgram, compileToURScript, highlightURScript,
+  extractProgramWaypoints, solveUR3eIK
 } from './urscript-engine.js';
+import { setPathWaypoints, showPreview, hidePreview } from './viewer3d.js';
 
 let _autoReloadTimer = null;
 let _autoReloadEnabled = false;
+let _folderHandle = null;
+let _folderFiles = []; // [{ name, handle }]
+
+function getTcpOffset() {
+  return {
+    x: globalSettings.tcpX || 0, y: globalSettings.tcpY || 0, z: globalSettings.tcpZ || 0,
+    rx: globalSettings.tcpRx || 0, ry: globalSettings.tcpRy || 0, rz: globalSettings.tcpRz || 0
+  };
+}
+
+export function updatePathPreview() {
+  try {
+    const waypoints = extractProgramWaypoints(programText, getTcpOffset());
+    setPathWaypoints(waypoints);
+  } catch {}
+}
 
 export function buildCode(speedMult = 1.0) {
   return compileToURScript(programText, globalSettings, getRelayIp(), speedMult);
@@ -22,6 +40,7 @@ export function refreshCode() {
   syncEditorFromState();
   updateDiagnostics();
   renderDetectedPoses();
+  updatePathPreview();
   window.dispatchEvent(new CustomEvent('program-changed'));
 }
 
@@ -179,7 +198,9 @@ function renderDetectedPoses() {
     const cmd = p.kind === 'C' ? `movel(${p.name})` : `movej(${p.name})`;
     const preview = p.values.slice(0, 3).map(v => v.toFixed(2)).join(', ');
     return `
-      <div class="pose-chip-row">
+      <div class="pose-chip-row"
+        onmouseenter="window._prog.previewPose('${escapeHtml(p.name)}')"
+        onmouseleave="window._prog.clearPreview()">
         <div class="pose-chip-info" onclick="window._prog.jumpToLine(${p.line})" title="Jump to line ${p.line}">
           <span class="pose-chip-name">${escapeHtml(p.name)}</span>
           <span class="pose-chip-meta">${p.kind === 'C' ? 'Cartesian' : 'Joint'} (${preview}…) · L${p.line}</span>
@@ -188,6 +209,23 @@ function renderDetectedPoses() {
       </div>
     `;
   }).join('');
+}
+
+export function previewPoseByName(name) {
+  const parsed = parseProgram(programText);
+  const p = parsed.poses.find(x => x.name === name);
+  if (!p) return;
+  if (p.kind === 'J') {
+    showPreview(p.values);
+  } else {
+    const seed = getCurrentJoints() || HOME_JOINTS;
+    const sol = solveUR3eIK(p.values, seed, getTcpOffset(), 30);
+    showPreview(sol.joints);
+  }
+}
+
+export function clearPosePreview() {
+  hidePreview();
 }
 
 export function jumpToLine(lineNum) {
@@ -475,6 +513,7 @@ export function initProgramTab() {
       updateFileBadge();
       updateDiagnostics();
       renderDetectedPoses();
+      updatePathPreview();
       updateCursorPos();
       window.dispatchEvent(new CustomEvent('program-changed'));
     });
@@ -537,6 +576,8 @@ export function initProgramTab() {
   // File toolbar wiring
   document.getElementById('btn-file-new')?.addEventListener('click', newFile);
   document.getElementById('btn-file-open')?.addEventListener('click', openFile);
+  document.getElementById('btn-open-folder')?.addEventListener('click', openFolder);
+  document.getElementById('btn-folder-new-file')?.addEventListener('click', createNewFileInFolder);
   document.getElementById('file-open-fallback')?.addEventListener('change', e => handleFallbackOpen(e.target));
   document.getElementById('btn-file-save')?.addEventListener('click', saveFile);
   document.getElementById('btn-file-save-as')?.addEventListener('click', saveFileAs);
@@ -600,11 +641,93 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+export async function openFolder() {
+  if (!window.showDirectoryPicker) {
+    alert('Folder browsing requires a Chromium-based browser (Chrome, Edge, Arc). Use "Open File…" instead.');
+    return;
+  }
+  try {
+    _folderHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    await refreshFolderFiles();
+  } catch (err) {
+    if (err.name !== 'AbortError') alert('Could not open folder: ' + err.message);
+  }
+}
+
+async function refreshFolderFiles() {
+  if (!_folderHandle) return;
+  const files = [];
+  for await (const entry of _folderHandle.values()) {
+    if (entry.kind === 'file' && /\.(urscript|script|txt)$/i.test(entry.name)) {
+      files.push({ name: entry.name, handle: entry });
+    }
+  }
+  files.sort((a, b) => a.name.localeCompare(b.name));
+  _folderFiles = files;
+
+  const card = document.getElementById('workspace-files-card');
+  const title = document.getElementById('workspace-folder-name');
+  const list = document.getElementById('workspace-files-list');
+  if (card) card.style.display = 'flex';
+  if (title) title.textContent = _folderHandle.name;
+  if (!list) return;
+
+  if (files.length === 0) {
+    list.innerHTML = `<div style="color:var(--tx3);font-size:11px;">No .urscript / .script files in this folder yet.</div>`;
+    return;
+  }
+
+  list.innerHTML = files.map((f, idx) => `
+    <div class="pose-chip-row ${f.name === programFileName ? 'active-file' : ''}" style="cursor:pointer;" onclick="window._prog.openFolderFile(${idx})">
+      <span style="font:600 11px var(--mono);color:${f.name === programFileName ? 'var(--ac)' : 'var(--tx)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(f.name)}</span>
+    </div>
+  `).join('');
+}
+
+export async function openFolderFile(idx) {
+  const item = _folderFiles[idx];
+  if (!item) return;
+  if (programDirty && !confirm('Discard unsaved changes in the current file?')) return;
+  try {
+    const file = await item.handle.getFile();
+    const text = await file.text();
+    setProgramFileMeta({ name: file.name, handle: item.handle, dirty: false, mtime: file.lastModified });
+    setProgramText(text, { markDirty: false });
+    refreshCode();
+    await refreshFolderFiles();
+  } catch (err) {
+    alert('Failed to read file: ' + err.message);
+  }
+}
+
+export async function createNewFileInFolder() {
+  if (!_folderHandle) return;
+  const raw = prompt('New filename (e.g. pick_place.urscript):', 'new_program.urscript');
+  if (!raw) return;
+  const name = raw.endsWith('.urscript') || raw.endsWith('.script') || raw.endsWith('.txt') ? raw : `${raw}.urscript`;
+  try {
+    const handle = await _folderHandle.getFileHandle(name, { create: true });
+    const writable = await handle.createWritable();
+    await writable.write(DEFAULT_PROGRAM_TEXT);
+    await writable.close();
+    const file = await handle.getFile();
+    setProgramFileMeta({ name: file.name, handle, dirty: false, mtime: file.lastModified });
+    setProgramText(DEFAULT_PROGRAM_TEXT, { markDirty: false });
+    refreshCode();
+    await refreshFolderFiles();
+  } catch (err) {
+    alert('Could not create file: ' + err.message);
+  }
+}
+
 export function exposeProgram() {
   window._prog = {
     insertSnippet: (s) => insertTextAtCursor(s),
     jumpToLine,
     sendToRobot,
-    buildCode
+    buildCode,
+    previewPose: previewPoseByName,
+    clearPreview: clearPosePreview,
+    openFolderFile
   };
 }

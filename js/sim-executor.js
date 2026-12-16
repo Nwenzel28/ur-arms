@@ -15,8 +15,20 @@ import { updateViewer } from './viewer3d.js';
 
 let isRunning = false;
 let isPaused = false;
+let stepMode = false;
 let speedMultiplier = 1.0;
 let _simPopupResolve = null;
+const breakpoints = new Set();
+
+export function toggleBreakpoint(lineNum) {
+  if (breakpoints.has(lineNum)) breakpoints.delete(lineNum);
+  else breakpoints.add(lineNum);
+  return breakpoints.has(lineNum);
+}
+
+export function getBreakpoints() {
+  return breakpoints;
+}
 
 function getTcpOffset() {
   return {
@@ -268,11 +280,22 @@ const CONTROL_SIGNAL = Symbol('control');
 async function execBlock(stmts, env, funcs) {
   for (const node of stmts) {
     if (!isRunning) return null;
-    await waitIfPaused();
-    if (!isRunning) return null;
 
     setSimActiveLine(node.line);
     emitSimEvent('line', { line: node.line });
+
+    // Pause before executing if in single-step mode or hitting a breakpoint
+    if (stepMode || (!isPaused && breakpoints.has(node.line))) {
+      const hitBp = !stepMode && breakpoints.has(node.line);
+      stepMode = false;
+      isPaused = true;
+      setSimExecState('paused');
+      emitSimEvent('state', { state: 'paused' });
+      logSim(hitBp ? `Breakpoint hit at line ${node.line}` : `Paused at line ${node.line}`, 'warn');
+    }
+
+    await waitIfPaused();
+    if (!isRunning) return null;
 
     const res = await execNode(node, env, funcs);
     setSimVariables(cleanUserVars(env));
@@ -550,14 +573,15 @@ async function execCall(node, env, funcs) {
 
 // ── Public Controls ─────────────────────────────────────────
 
-export async function executeProgramSim(speed = 1.0) {
+export async function executeProgramSim(speed = 1.0, { startInStepMode = false } = {}) {
   speedMultiplier = speed;
 
   if (isRunning && isPaused) {
+    stepMode = startInStepMode;
     isPaused = false;
     setSimExecState('running');
     emitSimEvent('state', { state: 'running' });
-    logSim('Simulation resumed');
+    if (!startInStepMode) logSim('Simulation resumed');
     return;
   }
 
@@ -573,9 +597,10 @@ export async function executeProgramSim(speed = 1.0) {
 
   isRunning = true;
   isPaused = false;
-  setSimExecState('running');
+  stepMode = startInStepMode;
+  setSimExecState(startInStepMode ? 'paused' : 'running');
   setSimActiveLine(null);
-  emitSimEvent('state', { state: 'running' });
+  emitSimEvent('state', { state: startInStepMode ? 'paused' : 'running' });
 
   const env = {
     JOINT_SPEED: globalSettings.js,
@@ -628,9 +653,23 @@ export function resumeSimExecution() {
   emitSimEvent('state', { state: 'running' });
 }
 
+export function stepSimExecution(speed = 1.0) {
+  if (!isRunning) {
+    return executeProgramSim(speed, { startInStepMode: true });
+  }
+  if (isPaused) {
+    speedMultiplier = speed;
+    stepMode = true;
+    isPaused = false;
+    setSimExecState('running');
+    emitSimEvent('state', { state: 'running' });
+  }
+}
+
 export function stopSimExecution() {
   isRunning = false;
   isPaused = false;
+  stepMode = false;
   resolveSimPopup();
   setSimExecState('stopped');
   setSimActiveLine(null);

@@ -373,6 +373,10 @@ html, body {
   border-radius: var(--r);
   margin-bottom: 6px;
 }
+.pose-chip-row.active-file {
+  border-color: var(--ac);
+  background: var(--aclo);
+}
 .pose-chip-info { flex: 1; min-width: 0; cursor: pointer; }
 .pose-chip-name { display: block; font: 600 11px var(--mono); color: var(--ac); }
 .pose-chip-meta { display: block; font: 10px var(--mono); color: var(--tx3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -454,12 +458,30 @@ html, body {
   border-left-color: var(--ac);
 }
 .run-ln {
-  width: 34px;
+  width: 44px;
   flex-shrink: 0;
   color: var(--tx3);
   user-select: none;
   text-align: right;
   padding-right: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.run-ln:hover { color: var(--tx); }
+.bp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.run-code-line.has-bp .bp-dot {
+  background: var(--rd);
+  box-shadow: 0 0 6px var(--rd);
 }
 .run-src { white-space: pre; color: #d4d4e0; }
 

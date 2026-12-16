@@ -10,6 +10,7 @@ import {
 import { RELAY, dashPause, dashStop, dashSpeed, setDot } from './network.js';
 import { buildCode } from './tab-program.js';
 import { highlightURScript } from './urscript-engine.js';
+import { getBreakpoints, toggleBreakpoint } from './sim-executor.js';
 
 const inputIds = {
   js: 'settings-js',
@@ -49,12 +50,14 @@ export function renderRunCodeView() {
 
   const lines = (programText || '').split(/\r?\n/);
   const highlightedLines = highlightURScript(programText).split('\n');
+  const bps = getBreakpoints();
 
   container.innerHTML = lines.map((_, idx) => {
     const ln = idx + 1;
     const isActive = simActiveLine === ln;
-    return `<div class="run-code-line${isActive ? ' active' : ''}" data-line="${ln}">` +
-      `<span class="run-ln">${ln}</span>` +
+    const hasBp = bps.has(ln);
+    return `<div class="run-code-line${isActive ? ' active' : ''}${hasBp ? ' has-bp' : ''}" data-line="${ln}">` +
+      `<span class="run-ln" onclick="window._runToggleBp(${ln})" title="Toggle breakpoint on line ${ln}"><span class="bp-dot"></span>${ln}</span>` +
       `<span class="run-src">${highlightedLines[idx] || '&nbsp;'}</span>` +
       `</div>`;
   }).join('');
@@ -145,8 +148,15 @@ export function initRunTab() {
 
   // Transport buttons
   document.getElementById('dash-play')?.addEventListener('click', playProgram);
+  document.getElementById('dash-step')?.addEventListener('click', dashStepSim);
   document.getElementById('dash-pause')?.addEventListener('click', dashPauseOrSim);
   document.getElementById('dash-stop')?.addEventListener('click', dashStopOrSim);
+
+  window._runToggleBp = (ln) => {
+    const active = toggleBreakpoint(ln);
+    const row = document.querySelector(`#run-code-view .run-code-line[data-line="${ln}"]`);
+    if (row) row.classList.toggle('has-bp', active);
+  };
 
   // Clear console
   document.getElementById('btn-clear-logs')?.addEventListener('click', () => {
@@ -183,11 +193,43 @@ export function initRunTab() {
     const d = e.detail || {};
     if (d.type === 'line') updateRunExecLine(d.line);
     if (d.type === 'vars') renderRunVariables(d.vars);
-    if (d.type === 'state') updateRunStatusBadge(d.state);
+    if (d.type === 'state') {
+      updateRunStatusBadge(d.state);
+      syncSimTransportButtons(d.state);
+    }
   });
 
   startLogPoller();
   startUiLogPoller();
+}
+
+function syncSimTransportButtons(state) {
+  if (!isSimulationMode) return;
+  const playBtn = document.getElementById('dash-play');
+  const pauseBtn = document.getElementById('dash-pause');
+  if (playBtn) {
+    if (state === 'running') {
+      playBtn.textContent = '▶ Running…';
+      playBtn.disabled = true;
+    } else if (state === 'paused') {
+      playBtn.textContent = '▶ Resume';
+      playBtn.disabled = false;
+    } else {
+      playBtn.textContent = '▶ Run';
+      playBtn.disabled = false;
+    }
+  }
+  if (pauseBtn) {
+    pauseBtn.disabled = (state !== 'running');
+  }
+}
+
+async function dashStepSim() {
+  if (!isSimulationMode) return;
+  const sliderEl = document.getElementById('dash-speed-slider');
+  const speedMult = sliderEl ? parseFloat(sliderEl.value) / 100 : 1.0;
+  const { stepSimExecution } = await import('./sim-executor.js');
+  stepSimExecution(speedMult);
 }
 
 async function dashPauseOrSim() {
@@ -229,7 +271,8 @@ async function playProgram() {
     } catch (err) {
       logLine(`Simulation error: ${err.message}`);
     } finally {
-      if (btn) { btn.textContent = '▶ Run'; btn.disabled = false; }
+      const { simExecState } = await import('./state.js');
+      syncSimTransportButtons(simExecState);
     }
     return;
   }

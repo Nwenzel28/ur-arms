@@ -809,3 +809,60 @@ export function highlightURScript(code) {
     return c;
   }).join('\n');
 }
+
+/**
+ * Extract planned 3D TCP waypoints (in UR base frame) from movej/movel/movec calls.
+ */
+export function extractProgramWaypoints(text, tcpOffset = null) {
+  const parsed = parseProgram(text);
+  const poseMap = {};
+  for (const p of parsed.poses) {
+    poseMap[p.name] = p;
+  }
+
+  const waypoints = [];
+
+  function resolveArgToXYZ(argStr) {
+    if (!argStr) return null;
+    const s = argStr.trim();
+    if (poseMap[s]) {
+      const p = poseMap[s];
+      if (p.kind === 'C') return [p.values[0], p.values[1], p.values[2]];
+      const fk = computeUR3eFK(p.values, tcpOffset);
+      return [fk[0], fk[1], fk[2]];
+    }
+    const pm = s.match(/^(p?)\[\s*([^\]]+)\s*\]$/);
+    if (pm) {
+      const vals = pm[2].split(',').map(v => Number(v.trim()));
+      if (vals.length === 6 && vals.every(Number.isFinite)) {
+        if (pm[1] === 'p') return [vals[0], vals[1], vals[2]];
+        const fk = computeUR3eFK(vals, tcpOffset);
+        return [fk[0], fk[1], fk[2]];
+      }
+    }
+    return null;
+  }
+
+  function walk(stmts) {
+    for (const n of stmts) {
+      if (n.type === 'call') {
+        if ((n.name === 'movej' || n.name === 'movel') && n.args[0]) {
+          const xyz = resolveArgToXYZ(n.args[0]);
+          if (xyz) waypoints.push({ xyz, kind: n.name, line: n.line, label: n.args[0].trim() });
+        } else if (n.name === 'movec') {
+          const xyzVia = resolveArgToXYZ(n.args[0]);
+          const xyzTo  = resolveArgToXYZ(n.args[1]);
+          if (xyzVia) waypoints.push({ xyz: xyzVia, kind: 'movec-via', line: n.line, label: n.args[0]?.trim() });
+          if (xyzTo)  waypoints.push({ xyz: xyzTo,  kind: 'movec-to',  line: n.line, label: n.args[1]?.trim() });
+        }
+      } else if (n.type === 'if') {
+        n.branches.forEach(b => walk(b.body));
+      } else if (n.type === 'while' || n.type === 'def' || n.type === 'thread') {
+        walk(n.body);
+      }
+    }
+  }
+
+  walk(parsed.ast);
+  return waypoints;
+}

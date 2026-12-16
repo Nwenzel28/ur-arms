@@ -101,6 +101,7 @@ let tcpAxesGroup  = null;
 let flangeMarker  = null;
 let offsetLine    = null;
 let previewTcpMesh = null;   // preview TCP
+let pathGroup     = null;   // 3D trajectory path & waypoint markers
 let THREE         = null;
 let OC            = null;
 let _lastJoints   = [0, -PI/2, 0, -PI/2, -PI/2, 0];
@@ -220,6 +221,10 @@ export async function initViewer(containerId) {
   );
   offsetLine.visible = false;
   scene.add(offsetLine);
+
+  // ── Planned trajectory path group ──
+  pathGroup = new THREE.Group();
+  scene.add(pathGroup);
 
   // ── Resize observer ──
   new ResizeObserver(() => sizeRenderer(container)).observe(container);
@@ -439,6 +444,49 @@ export function hidePreview() {
   previewMeshObjects.forEach(m => m.visible = false);
   if (previewTcpMesh) previewTcpMesh.visible = false;
   updateViewer(null);
+}
+
+/**
+ * Render planned trajectory path + waypoint spheres in Three.js world space.
+ * @param {Array<{xyz: [number, number, number], name?: string, kind?: string}>} waypoints
+ */
+export function setPathWaypoints(waypoints = []) {
+  if (!THREE || !scene || !pathGroup) return;
+  clearPathWaypoints();
+  if (!waypoints || waypoints.length === 0) return;
+
+  // UR base frame (X, Y, Z_up) -> Three.js frame (X, Z_up, -Y)
+  const pts = waypoints.map(w => new THREE.Vector3(w.xyz[0], w.xyz[2], -w.xyz[1]));
+
+  if (pts.length >= 2) {
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.75 });
+    pathGroup.add(new THREE.Line(lineGeo, lineMat));
+  }
+
+  const sphereGeo = new THREE.SphereGeometry(0.0085, 12, 12);
+  pts.forEach((p, idx) => {
+    const color = idx === 0 ? 0x22c55e : (idx === pts.length - 1 ? 0x60a5fa : 0xf97316);
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 0.35,
+      roughness: 0.3
+    });
+    const m = new THREE.Mesh(sphereGeo, mat);
+    m.position.copy(p);
+    pathGroup.add(m);
+  });
+}
+
+export function clearPathWaypoints() {
+  if (!pathGroup) return;
+  while (pathGroup.children.length > 0) {
+    const child = pathGroup.children[0];
+    pathGroup.remove(child);
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) child.material.dispose();
+  }
 }
 
 // ── Helpers ─────────────────────────────────────────────────
